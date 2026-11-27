@@ -18,3 +18,5 @@ upload/
 /stderr.log
 /instance/
 /docker-images/
+
+/recovery/

@@ -131,6 +131,11 @@ class Group(db.Model):
 
 
 class LoginRecord(db.Model):
+    __table_args__ = (
+        db.Index('ix_login_record_user_id_id', 'user_id', 'id'),
+        db.Index('ix_login_record_ip_id', 'ip', 'id'),
+    )
+
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     time = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
