@@ -1,8 +1,16 @@
+import os
+import sys
 import unittest
 from datetime import datetime
 
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+import tests  # Load package init before app so the engine binds to a temp database.
+
 from app import app
 from models import db, User
+from tests.test_app import TestDatabase
 from passlib.hash import pbkdf2_sha256
 from services.user import UserService, UserServiceError
 from utils.profile_validation import (
@@ -53,16 +61,11 @@ class TestProfileValidation(unittest.TestCase):
 
 class TestUserServiceProfile(unittest.TestCase):
     def setUp(self) -> None:
-        self.ctx = app.app_context()
-        self.ctx.push()
-        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
-        db.engine.dispose()
-        db.create_all()
+        self.database = TestDatabase(app)
+        self.database.setup()
 
     def tearDown(self) -> None:
-        db.session.remove()
-        db.drop_all()
-        self.ctx.pop()
+        self.database.teardown()
 
     def _add_user(self, name: str, email: str, mobile: str | None = None) -> User:
         user = User(

@@ -1,25 +1,28 @@
 import os
-import tempfile
+import sys
 import unittest
 from unittest.mock import patch
+
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+import tests  # Load package init before app so the engine binds to a temp database.
 
 from app import app as flask_app
 from models import User, db
 from passlib.hash import pbkdf2_sha256
+from tests.test_app import TestDatabase
 
 
 class IpCheckTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.db_fd, self.db_path = tempfile.mkstemp(suffix='.db')
-        flask_app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{self.db_path}'
         flask_app.config['IP_CHECK'] = {
             'url': 'http://gate.example',
             'secret': 'test-secret',
         }
+        self.database = TestDatabase(flask_app)
+        self.database.setup()
         self.client = flask_app.test_client()
-        self.ctx = flask_app.app_context()
-        self.ctx.push()
-        db.create_all()
         self.user = User(
             name='ipuser',
             email='ip@example.com',
@@ -30,11 +33,7 @@ class IpCheckTests(unittest.TestCase):
         db.session.commit()
 
     def tearDown(self) -> None:
-        db.session.remove()
-        db.drop_all()
-        self.ctx.pop()
-        os.close(self.db_fd)
-        os.unlink(self.db_path)
+        self.database.teardown()
 
     @patch('api_account.requests.get')
     def test_ip_check_returns_guarded_ports(self, mock_get) -> None:

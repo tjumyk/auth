@@ -1,4 +1,11 @@
+import os
+import sys
 import unittest
+
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+import tests  # Load package init before app so the engine binds to a temp database.
 
 from app import app
 from utils.request_client import get_client_ip

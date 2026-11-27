@@ -1,10 +1,18 @@
 import json
+import os
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+import tests  # Load package init before app so the engine binds to a temp database.
+
 from app import app as flask_app
 from models import OAuthClient, db
+from tests.test_app import TestDatabase
 from services.oauth import OAuthServiceError
 from services.oauth_bootstrap import (
     import_oauth_client_from_env,
@@ -17,20 +25,11 @@ from services.oauth_bootstrap import (
 
 class OAuthClientBootstrapTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.db_fd, self.db_path = tempfile.mkstemp(suffix='.db')
-        flask_app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{self.db_path}'
-        self.ctx = flask_app.app_context()
-        self.ctx.push()
-        db.create_all()
+        self.database = TestDatabase(flask_app)
+        self.database.setup()
 
     def tearDown(self) -> None:
-        db.session.remove()
-        db.drop_all()
-        self.ctx.pop()
-        import os
-
-        os.close(self.db_fd)
-        os.unlink(self.db_path)
+        self.database.teardown()
 
     def _write_clients_file(self, payload: object) -> str:
         handle = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8')

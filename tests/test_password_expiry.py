@@ -1,8 +1,13 @@
 import os
-import tempfile
+import sys
 import time
 import unittest
 from datetime import datetime, timedelta
+
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+import tests  # Load package init before app so the engine binds to a temp database.
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.hashes import SHA1
@@ -21,22 +26,16 @@ from services.password_expiry import (
     refresh_password_expiry,
 )
 from services.user import UserService
+from tests.test_app import TestDatabase
 
 
 class PasswordExpiryTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.db_fd, self.db_path = tempfile.mkstemp(suffix='.db')
-        flask_app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{self.db_path}'
-        self.ctx = flask_app.app_context()
-        self.ctx.push()
-        db.create_all()
+        self.database = TestDatabase(flask_app)
+        self.database.setup()
 
     def tearDown(self) -> None:
-        db.session.remove()
-        db.drop_all()
-        self.ctx.pop()
-        os.close(self.db_fd)
-        os.unlink(self.db_path)
+        self.database.teardown()
 
     def _make_user(self, **kwargs) -> User:
         user = User(
