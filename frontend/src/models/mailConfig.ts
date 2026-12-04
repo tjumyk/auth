@@ -1,23 +1,8 @@
-import { z } from 'zod'
-
-import rawConfig from '../../../config.json'
+import publicAuthConfig from 'virtual:auth-public-config'
 
 const UNSET_ENV_SENTINEL = '__UNSET__'
 
-const MailSchema = z
-  .object({
-    enabled: z.boolean().optional(),
-  })
-  .passthrough()
-
-const RootConfigSchema = z
-  .object({
-    MAIL: MailSchema.optional(),
-  })
-  .passthrough()
-
-const rootParsed = RootConfigSchema.safeParse(rawConfig)
-const mail = rootParsed.success ? rootParsed.data.MAIL : undefined
+const mail = publicAuthConfig.mail
 
 function normalizeMailEnvValue(value: string | undefined): string | undefined {
   if (value === undefined || value === UNSET_ENV_SENTINEL) {

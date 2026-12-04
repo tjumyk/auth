@@ -1,23 +1,10 @@
 import { z } from 'zod'
 
-import rawConfig from '../../../config.json'
 import type { Locale } from '@/i18n/types'
+import publicAuthConfig from 'virtual:auth-public-config'
 
 const ForcedThemeSchema = z.enum(['light', 'dark'])
 const ForcedLocaleSchema = z.enum(['en', 'zh-Hans'])
-
-const UiSchema = z
-  .object({
-    force_theme: ForcedThemeSchema.optional(),
-    force_locale: ForcedLocaleSchema.optional(),
-  })
-  .passthrough()
-
-const RootConfigSchema = z
-  .object({
-    UI: UiSchema.optional(),
-  })
-  .passthrough()
 
 export type ForcedColorScheme = z.infer<typeof ForcedThemeSchema>
 export type ForcedLocale = Locale
@@ -53,8 +40,7 @@ export function parseForcedLocale(
   return parseForcedValue(ForcedLocaleSchema, envValue, configValue)
 }
 
-const rootParsed = RootConfigSchema.safeParse(rawConfig)
-const ui = rootParsed.success ? rootParsed.data.UI : undefined
+const ui = publicAuthConfig.ui
 
 export const forcedColorScheme = parseForcedTheme(import.meta.env.VITE_FORCE_THEME, ui?.force_theme)
 export const forcedLocale = parseForcedLocale(import.meta.env.VITE_FORCE_LOCALE, ui?.force_locale)

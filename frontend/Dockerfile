@@ -30,6 +30,8 @@ WORKDIR /app
 
 COPY frontend/package.json frontend/package-lock.json* ./frontend/
 COPY frontend ./frontend
+# Read at image build time for the public SITE/UI/MAIL subset only.
+# The Vite plugin refuses to import this file into the browser bundle.
 COPY config.example.json config*.json ./
 
 RUN if [ -f config.prod.json ]; then \

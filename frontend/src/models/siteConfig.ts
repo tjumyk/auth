@@ -1,24 +1,6 @@
-import { z } from 'zod'
+import publicAuthConfig from 'virtual:auth-public-config'
 
-import rawConfig from '../../../config.json'
-
-const SiteSchema = z
-  .object({
-    name: z.string().optional(),
-    organization_name: z.string().optional(),
-    group_name: z.string().optional(),
-    copyright: z.string().optional(),
-  })
-  .passthrough()
-
-const RootConfigSchema = z
-  .object({
-    SITE: SiteSchema.optional(),
-  })
-  .passthrough()
-
-const rootParsed = RootConfigSchema.safeParse(rawConfig)
-const site = rootParsed.success ? rootParsed.data.SITE : undefined
+const site = publicAuthConfig.site
 
 /** Sentinel from docker-compose when a SITE_* var is absent from .env (see ${VAR-__UNSET__}). */
 const UNSET_ENV_SENTINEL = '__UNSET__'

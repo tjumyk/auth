@@ -33,3 +33,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+declare module 'virtual:auth-public-config' {
+  const config: import('./models/publicConfig').PublicAuthConfig
+  export default config
+}

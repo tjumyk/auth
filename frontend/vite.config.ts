@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
+import { authPublicConfigPlugin } from './vite/authPublicConfigPlugin'
 import {
   resolveAppBaseFromEnv,
   resolveAssetBaseFromEnv,
@@ -12,6 +13,11 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
+
+/** Absolute paths for server.fs.deny. Vite matches these against the full file path. */
+function denyServerFile(name: string): string {
+  return path.join(repoRoot, name).split(path.sep).join('/')
+}
 
 const SITE_ENV_SUFFIXES = ['NAME', 'ORGANIZATION_NAME', 'GROUP_NAME', 'COPYRIGHT'] as const
 
@@ -85,7 +91,7 @@ export default defineConfig(({ mode }) => {
   const proxy = flaskDevProxy(flaskOrigin, captchaOrigin, appBase)
 
   return {
-    plugins: [react()],
+    plugins: [react(), authPublicConfigPlugin(repoRoot)],
     define: {
       ...buildSiteEnvDefines(env),
       ...buildAppBaseDefine(env),
@@ -99,7 +105,13 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       fs: {
-        allow: [path.resolve(__dirname, '..')],
+        // Repo-root config.json holds server secrets. Do not widen fs.allow to the parent
+        // directory; the dev server would then serve that file.
+        deny: [
+          denyServerFile('config.json'),
+          denyServerFile('config.prod.json'),
+          denyServerFile('config.example.json'),
+        ],
       },
       proxy,
     },
